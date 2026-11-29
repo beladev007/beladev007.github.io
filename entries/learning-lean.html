@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learning Lean – My Ideas</title>
+<style>
+  :root { --bg:#fbfaf7; --fg:#222; --muted:#777; --accent:#b4472b; --rule:#e5e1d8; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#17171a; --fg:#e8e6e1; --muted:#9a978f; --accent:#e58a6c; --rule:#2b2b30; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg);
+         font:18px/1.7 Georgia, "Times New Roman", serif; }
+  .wrap { max-width:40rem; margin:0 auto; padding:3rem 1.25rem 5rem; }
+  nav { margin-bottom:2.5rem; font-family:system-ui, sans-serif; font-size:.9rem; }
+  h1 { margin:0 0 .2rem; font-size:2rem; line-height:1.25; letter-spacing:-.01em; }
+  time { color:var(--muted); font-size:.85rem; font-family:system-ui, sans-serif;
+         text-transform:uppercase; letter-spacing:.06em; }
+  p { margin:1.5rem 0; }
+  a { color:var(--accent); }
+  iframe { display:block; width:100%; height:80vh; min-height:640px; border:1px solid var(--rule); border-radius:8px; background:#fff; }
+  .note { font-family:system-ui, sans-serif; font-size:.85rem; margin:.6rem 0 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav><a href="../">&larr; All posts</a></nav>
+  <article>
+    <h1>Learning Lean</h1>
+    <time datetime="2026-11-29">29 November 2026</time>
+    <p>I'm learning Lean through the games on the <a href="https://adam.math.hhu.de/g/leanprover-community/">Lean Game Server</a>, and to see what <code>rw</code> actually rewrites I built an interactive tool, <a href="lean-term-trees.html">Lean Term Trees</a>, that draws expressions as trees.</p>
+    <iframe src="lean-term-trees.html" title="Lean Term Trees" loading="lazy"></iframe>
+    <p class="note"><a href="lean-term-trees.html">Open it full page</a></p>
+  </article>
+</div>
+</body>
+</html>

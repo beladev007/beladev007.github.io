@@ -1,0 +1,556 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Lean Term Trees</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one working column — goal setup, command bar, the two side-by-side trees, then node inspector + step log. */
+:root {
+  --bg: #F3F5F8;
+  --surface: #FFFFFF;
+  --sunk: #E9EDF3;
+  --fg: #17202C;
+  --muted: #5A6677;
+  --line: #C9D1DC;
+  --select: #2F5BD3;
+  --hit: #C2570C;
+  --done: #157A3E;
+  --err: #B42318;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-code: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #10141A; --surface: #171D25; --sunk: #1E2630; --fg: #E5EAF1; --muted: #98A3B2; --line: #2D3744;
+    --select: #7E9DFF; --hit: #F39A3D; --done: #4CC97E; --err: #F4776A; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #10141A; --surface: #171D25; --sunk: #1E2630; --fg: #E5EAF1; --muted: #98A3B2; --line: #2D3744;
+  --select: #7E9DFF; --hit: #F39A3D; --done: #4CC97E; --err: #F4776A; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 24px 48px;
+}
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 20px; }
+h1, h2 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(1.6rem, 3.4vw, 2.2rem); letter-spacing: -0.01em; }
+h2 { font-size: 1.05rem; }
+p { margin: 0; }
+code, .code { font-family: var(--font-code); font-size: 0.92em; }
+.lede { color: var(--muted); max-width: 68ch; }
+.label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 12px; min-width: 0; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+input[type=text], textarea {
+  font-family: var(--font-code); font-size: 0.95rem; color: var(--fg); background: var(--sunk);
+  border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; width: 100%; min-width: 0;
+}
+textarea { resize: vertical; min-height: 2.6em; }
+input:focus-visible, textarea:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--select); outline-offset: 2px; }
+button {
+  font-family: var(--font-body); font-size: 0.9rem; font-weight: 600; color: var(--fg); background: var(--sunk);
+  border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; cursor: pointer;
+}
+button:hover { border-color: var(--muted); }
+button.primary { background: var(--select); border-color: var(--select); color: var(--surface); }
+.chip { font-weight: 500; padding: 5px 11px; border-radius: 999px; font-size: 0.85rem; }
+.chip[aria-pressed="true"] { border-color: var(--select); color: var(--select); }
+.setup { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 12px; }
+.field { display: grid; gap: 6px; min-width: 0; }
+.cmdbar { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; }
+.msg { font-family: var(--font-code); font-size: 0.86rem; white-space: pre-wrap; min-height: 1.4em; overflow-wrap: anywhere; }
+.msg.ok { color: var(--hit); }
+.msg.err { color: var(--err); }
+.msg.done { color: var(--done); }
+.trees { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; align-items: stretch; }
+.eqsign { font-family: var(--font-display); font-size: 1.8rem; color: var(--muted); align-self: center; }
+.tree { overflow-x: auto; background: var(--sunk); border-radius: 8px; min-height: 120px; }
+.tree svg { display: block; margin: 0 auto; }
+.flat { font-family: var(--font-code); font-size: 0.88rem; overflow-wrap: anywhere; }
+.flat .k { color: var(--muted); }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 0.84rem; color: var(--muted); }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; }
+.lower { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+.sugg { display: grid; gap: 8px; }
+.sugg button { text-align: left; display: grid; gap: 2px; font-weight: 400; background: var(--surface); }
+.sugg button .c { font-family: var(--font-code); font-weight: 600; color: var(--fg); }
+.sugg button .r { font-family: var(--font-code); font-size: 0.82rem; color: var(--muted); overflow-wrap: anywhere; }
+.badge { font-size: 0.72rem; font-weight: 600; color: var(--done); }
+.log { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; counter-reset: step; }
+.log li { display: grid; gap: 2px; padding: 8px 10px; background: var(--sunk); border-radius: 8px; font-family: var(--font-code); font-size: 0.84rem; overflow-wrap: anywhere; }
+.log li .g { color: var(--muted); }
+.banner { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--done); color: var(--done); font-weight: 600; }
+/* SVG */
+.edge { stroke: var(--line); stroke-width: 2; }
+.nd { cursor: pointer; }
+.nd .shape { fill: var(--surface); stroke: var(--muted); stroke-width: 1.5; }
+.nd.leaf .shape { fill: var(--bg); stroke: var(--line); }
+.nd text { fill: var(--fg); font-family: var(--font-code); font-size: 14px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.nd.op text { font-weight: 600; font-size: 16px; }
+.nd:hover .shape { stroke: var(--select); }
+.halo.hit { fill: color-mix(in srgb, var(--hit) 16%, transparent); stroke: var(--hit); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.halo.sel { fill: color-mix(in srgb, var(--select) 14%, transparent); stroke: var(--select); stroke-width: 2; }
+.halo.chg { fill: color-mix(in srgb, var(--done) 16%, transparent); stroke: var(--done); stroke-width: 1.5; }
+@media (max-width: 820px) {
+  .setup, .lower { grid-template-columns: minmax(0, 1fr); }
+  .trees { grid-template-columns: minmax(0, 1fr); }
+  .eqsign { justify-self: center; }
+  .cmdbar { grid-template-columns: minmax(0, 1fr) auto; }
+  .cmdbar .run { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: no-preference) { .halo { transition: opacity .2s; } }
+</style>
+
+<div class="wrap">
+  <header style="display:grid; gap:8px">
+    <span class="label">Natural Number Game companion</span>
+    <h1>Lean Term Trees</h1>
+    <p class="lede">Lean doesn't read <code>a * b * c</code> as a list. It reads a tree, and <code>rw</code> can only replace a whole subtree. Click any node to see the rewrites that hit exactly that node, or type a command to see what it would change before you run it.</p>
+  </header>
+
+  <section class="panel" aria-label="Goal setup">
+    <div class="row" role="group" aria-label="Examples" id="presets"></div>
+    <div class="setup">
+      <div class="field">
+        <label class="label" for="goal">Goal</label>
+        <input type="text" id="goal" spellcheck="false" autocomplete="off">
+      </div>
+      <div class="field">
+        <label class="label" for="hyps">Assumptions (one per line, <code>name : left = right</code>)</label>
+        <textarea id="hyps" rows="1" spellcheck="false"></textarea>
+      </div>
+    </div>
+    <div class="row"><button id="load">Use this goal</button><span class="msg err" id="goalMsg"></span></div>
+  </section>
+
+  <section class="panel" aria-label="Command">
+    <label class="label" for="cmd">Command — <code>rw [...]</code> or <code>rfl</code></label>
+    <div class="cmdbar">
+      <input type="text" id="cmd" spellcheck="false" autocomplete="off" placeholder="rw [mul_comm a b]">
+      <button id="undo" title="Remove the last step, like Retry in the game">Undo</button>
+      <button id="run" class="primary run">Run</button>
+    </div>
+    <div class="msg" id="preview" aria-live="polite"></div>
+    <div class="legend">
+      <span><span class="sw" style="background:var(--hit)"></span>would be rewritten</span>
+      <span><span class="sw" style="background:var(--select)"></span>selected node</span>
+      <span><span class="sw" style="background:var(--done)"></span>changed by the last step</span>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Goal as trees">
+    <div id="closed" hidden class="banner">Both sides are identical and <code>rfl</code> closed the goal. Load another example or undo to keep exploring.</div>
+    <div class="trees">
+      <div class="field"><span class="label">Left side</span><div class="tree" id="treeL"></div><div class="flat" id="flatL"></div></div>
+      <div class="eqsign" aria-hidden="true">=</div>
+      <div class="field"><span class="label">Right side</span><div class="tree" id="treeR"></div><div class="flat" id="flatR"></div></div>
+    </div>
+  </section>
+
+  <div class="lower">
+    <section class="panel" aria-label="Selected node">
+      <h2>Selected node</h2>
+      <div id="inspect"></div>
+    </section>
+    <section class="panel" aria-label="Steps">
+      <h2>Steps</h2>
+      <ol class="log" id="log"></ol>
+      <p class="lede" style="font-size:0.84rem">Like the game, <code>rw</code> here never closes a goal by itself. Use <code>rfl</code> once both sides match.</p>
+    </section>
+  </div>
+</div>
+
+<script>
+const PREC = { '+': 65, '*': 70, '^': 75 };
+const RIGHT = { '^': true };
+let holeN = 0;
+
+function tokenize(s) {
+  const re = /\s*(←|<-|\?[A-Za-z_]\w*|[A-Za-z_][A-Za-z0-9_'.]*|\d+|[+*^()=,\[\]:])/y;
+  const out = []; s = s.replace(/\s+$/, ''); let i = 0;
+  while (i < s.length) {
+    re.lastIndex = i; const m = re.exec(s);
+    if (!m) throw new Error('I can’t read “' + s.slice(i).trim().slice(0, 14) + '”.');
+    out.push(m[1]); i = re.lastIndex;
+  }
+  return out;
+}
+const SUCC = new Set(['succ', 'MyNat.succ', 'Nat.succ']);
+class Parser {
+  constructor(t) { this.t = t; this.i = 0; }
+  peek() { return this.t[this.i]; }
+  next() { return this.t[this.i++]; }
+  expect(x) { const k = this.next(); if (k !== x) throw new Error('Expected “' + x + '”' + (k ? ' but found “' + k + '”.' : ' at the end.')); }
+  done() { return this.i >= this.t.length; }
+  expr(minP = 0) {
+    let left = this.app();
+    for (;;) {
+      const op = this.peek();
+      if (op in PREC && PREC[op] >= minP) {
+        this.next(); const p = PREC[op];
+        left = { t: 'op', op, l: left, r: this.expr(RIGHT[op] ? p : p + 1) };
+      } else break;
+    }
+    return left;
+  }
+  app() {
+    if (SUCC.has(this.peek())) { this.next(); return { t: 'succ', a: this.atom() }; }
+    return this.atom();
+  }
+  atom() {
+    const k = this.next();
+    if (k === undefined) throw new Error('The expression ends too early.');
+    if (k === '(') { const e = this.expr(0); this.expect(')'); return e; }
+    if (/^\d+$/.test(k)) return { t: 'num', v: k };
+    if (k[0] === '?') return { t: 'mv', name: k.slice(1) };
+    if (k === '_') return { t: 'mv', name: '_' + (holeN++) };
+    if (SUCC.has(k)) throw new Error('Put brackets around a nested succ, like succ (succ 0).');
+    if (/^[A-Za-z_]/.test(k)) return { t: 'var', name: k };
+    throw new Error('Unexpected “' + k + '”.');
+  }
+}
+function parseEquation(src) {
+  const p = new Parser(tokenize(src));
+  const l = p.expr(0);
+  if (p.peek() !== '=') throw new Error('Write the goal as an equation: left = right.');
+  p.next(); const r = p.expr(0);
+  if (!p.done()) throw new Error('Unexpected “' + p.peek() + '” after the equation.');
+  return { l, r };
+}
+
+function show(n, ctx = 0, full = false) {
+  switch (n.t) {
+    case 'var': return n.name;
+    case 'num': return n.v;
+    case 'mv': return '?' + n.name;
+    case 'succ': { const s = 'succ ' + show(n.a, 1001, full); return 1000 < ctx ? '(' + s + ')' : s; }
+    case 'op': {
+      const p = PREC[n.op]; let lc, rc;
+      if (full) { lc = rc = 999; } else if (RIGHT[n.op]) { lc = p + 1; rc = p; } else { lc = p; rc = p + 1; }
+      const s = show(n.l, lc, full) + ' ' + n.op + ' ' + show(n.r, rc, full);
+      return p < ctx ? '(' + s + ')' : s;
+    }
+  }
+}
+const showArg = n => (n.t === 'var' || n.t === 'num') ? show(n) : '(' + show(n) + ')';
+function eq(a, b) {
+  if (a.t !== b.t) return false;
+  switch (a.t) {
+    case 'var': case 'mv': return a.name === b.name;
+    case 'num': return a.v === b.v;
+    case 'succ': return eq(a.a, b.a);
+    case 'op': return a.op === b.op && eq(a.l, b.l) && eq(a.r, b.r);
+  }
+}
+function match(p, t, s) {
+  if (p.t === 'mv') { if (p.name in s) return eq(s[p.name], t) ? s : null; return { ...s, [p.name]: t }; }
+  if (p.t !== t.t) return null;
+  if (p.t === 'var') return p.name === t.name ? s : null;
+  if (p.t === 'num') return p.v === t.v ? s : null;
+  if (p.t === 'succ') return match(p.a, t.a, s);
+  if (p.op !== t.op) return null;
+  const s1 = match(p.l, t.l, s); return s1 && match(p.r, t.r, s1);
+}
+function subst(n, s) {
+  switch (n.t) {
+    case 'mv': return s[n.name] || n;
+    case 'succ': return { t: 'succ', a: subst(n.a, s) };
+    case 'op': return { t: 'op', op: n.op, l: subst(n.l, s), r: subst(n.r, s) };
+    default: return n;
+  }
+}
+const hasMv = n => n.t === 'mv' || (n.t === 'succ' && hasMv(n.a)) || (n.t === 'op' && (hasMv(n.l) || hasMv(n.r)));
+function toPattern(n, params) {
+  if (n.t === 'var' && params.includes(n.name)) return { t: 'mv', name: n.name };
+  if (n.t === 'succ') return { t: 'succ', a: toPattern(n.a, params) };
+  if (n.t === 'op') return { t: 'op', op: n.op, l: toPattern(n.l, params), r: toPattern(n.r, params) };
+  return n;
+}
+
+const LEMMA_SRC = [
+  ['add_comm', 'x y', 'x + y = y + x'], ['add_assoc', 'x y z', 'x + y + z = x + (y + z)'],
+  ['add_right_comm', 'x y z', 'x + y + z = x + z + y'], ['add_left_comm', 'x y z', 'x + (y + z) = y + (x + z)'],
+  ['mul_comm', 'x y', 'x * y = y * x'], ['mul_assoc', 'x y z', 'x * y * z = x * (y * z)'],
+  ['mul_right_comm', 'x y z', 'x * y * z = x * z * y'], ['mul_left_comm', 'x y z', 'x * (y * z) = y * (x * z)'],
+  ['add_zero', 'x', 'x + 0 = x'], ['zero_add', 'x', '0 + x = x'],
+  ['add_succ', 'x y', 'x + succ y = succ (x + y)'], ['succ_add', 'x y', 'succ x + y = succ (x + y)'],
+  ['mul_zero', 'x', 'x * 0 = 0'], ['zero_mul', 'x', '0 * x = 0'],
+  ['mul_succ', 'x y', 'x * succ y = x * y + x'], ['succ_mul', 'x y', 'succ x * y = x * y + y'],
+  ['mul_one', 'x', 'x * 1 = x'], ['one_mul', 'x', '1 * x = x'],
+  ['mul_add', 'x y z', 'x * (y + z) = x * y + x * z'], ['add_mul', 'x y z', '(x + y) * z = x * z + y * z'],
+  ['pow_zero', 'x', 'x ^ 0 = 1'], ['pow_succ', 'x y', 'x ^ succ y = x ^ y * x'],
+  ['pow_one', 'x', 'x ^ 1 = x'], ['one_pow', 'x', '1 ^ x = 1'], ['zero_pow_succ', 'x', '0 ^ succ x = 0'],
+  ['pow_two', 'x', 'x ^ 2 = x * x'], ['pow_add', 'x y z', 'x ^ (y + z) = x ^ y * x ^ z'],
+  ['mul_pow', 'x y z', '(x * y) ^ z = x ^ z * y ^ z'], ['pow_pow', 'x y z', '(x ^ y) ^ z = x ^ (y * z)'],
+  ['succ_eq_add_one', 'x', 'succ x = x + 1'], ['one_eq_succ_zero', '', '1 = succ 0'],
+  ['two_eq_succ_one', '', '2 = succ 1'], ['three_eq_succ_two', '', '3 = succ 2'], ['four_eq_succ_three', '', '4 = succ 3'],
+];
+const LEMMAS = LEMMA_SRC.map(([name, ps, stmt]) => {
+  const params = ps ? ps.split(' ') : []; const e = parseEquation(stmt);
+  return { name, params, lhs: toPattern(e.l, params), rhs: toPattern(e.r, params) };
+});
+
+const PRESETS = [
+  { name: 'mul_pow step', goal: 'a ^ d * b ^ d * (a * b) = a ^ d * a * (b ^ d * b)', hyps: 'hd : (a * b) ^ d = a ^ d * b ^ d', select: 'L.r', cmd: 'rw [mul_comm]' },
+  { name: 'add_right_comm', goal: 'a + b + c = a + c + b', hyps: '', select: 'L.l', cmd: 'rw [add_assoc]' },
+  { name: 'mul_add step', goal: 'a * (b + succ d) = a * b + a * succ d', hyps: 'hd : a * (b + d) = a * b + a * d', select: 'L.r', cmd: 'rw [add_succ]' },
+  { name: 'zero_add step', goal: '0 + succ d = succ d', hyps: 'hd : 0 + d = d', select: 'L', cmd: 'rw [add_succ]' },
+  { name: '2 + 2 = 4', goal: '2 + 2 = 4', hyps: '', select: 'R', cmd: 'rw [two_eq_succ_one]' },
+];
+
+const state = { goal: null, hyps: [], log: [], selected: null, preview: [], changed: [], closed: false, preset: 0 };
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+function parseHyps(src) {
+  return src.split('\n').map(l => l.trim()).filter(Boolean).map(line => {
+    const i = line.indexOf(':');
+    if (i < 1) throw new Error('Write each assumption as  name : left = right');
+    const name = line.slice(0, i).trim();
+    if (!/^[A-Za-z_][\w']*$/.test(name)) throw new Error('“' + name + '” isn’t a valid assumption name.');
+    const e = parseEquation(line.slice(i + 1));
+    return { name, params: [], lhs: e.l, rhs: e.r, hyp: true };
+  });
+}
+function lookup(name) {
+  const bare = name.replace(/^(MyNat|Nat)\./, '');
+  return state.hyps.find(h => h.name === bare) || LEMMAS.find(l => l.name === bare);
+}
+function splitTop(s) {
+  const out = []; let d = 0, cur = '';
+  for (const ch of s) {
+    if (ch === '(') d++; if (ch === ')') d--;
+    if (ch === ',' && d === 0) { out.push(cur); cur = ''; } else cur += ch;
+  }
+  out.push(cur); return out.map(x => x.trim()).filter(Boolean);
+}
+function parseCommand(src) {
+  const s = src.trim(); if (!s) return null;
+  if (s === 'rfl') return { rfl: true };
+  const m = s.match(/^(?:rw|rewrite)\s*\[([\s\S]*)\]$/);
+  if (!m) throw new Error('Write a rewrite as  rw [lemma args]  or type  rfl');
+  const rules = splitTop(m[1]).map(part => {
+    const p = new Parser(tokenize(part)); let back = false;
+    if (p.peek() === '←' || p.peek() === '<-') { p.next(); back = true; }
+    const name = p.next();
+    if (!name || !/^[A-Za-z_]/.test(name)) throw new Error('Expected a lemma name in “' + part + '”.');
+    const lem = lookup(name);
+    if (!lem) throw new Error('Unknown lemma or assumption “' + name + '”.');
+    const args = []; while (!p.done()) args.push(p.atom());
+    if (args.length > lem.params.length) throw new Error(lem.name + ' takes ' + (lem.params.length || 'no') + ' argument' + (lem.params.length === 1 ? '' : 's') + '.');
+    return { lem, back, args, text: part };
+  });
+  if (!rules.length) throw new Error('The brackets are empty.');
+  return { rules };
+}
+
+function childKeys(n) { return n.t === 'op' ? ['l', 'r'] : n.t === 'succ' ? ['a'] : []; }
+function findFirst(goal, pat) {
+  function walk(n, path) {
+    const s = match(pat, n, {}); if (s) return { path, s };
+    for (const k of childKeys(n)) { const f = walk(n[k], path + '.' + k); if (f) return f; }
+    return null;
+  }
+  return walk(goal.l, 'L') || walk(goal.r, 'R');
+}
+function replaceAll(n, P, R, path, hits) {
+  if (eq(n, P)) { hits.push(path); return R; }
+  if (n.t === 'op') return { t: 'op', op: n.op, l: replaceAll(n.l, P, R, path + '.l', hits), r: replaceAll(n.r, P, R, path + '.r', hits) };
+  if (n.t === 'succ') return { t: 'succ', a: replaceAll(n.a, P, R, path + '.a', hits) };
+  return n;
+}
+function rewrite(goal, rule) {
+  const { lem, back, args } = rule; const s0 = {};
+  args.forEach((a, i) => { if (a.t !== 'mv') s0[lem.params[i]] = a; });
+  const from = subst(back ? lem.rhs : lem.lhs, s0), to = subst(back ? lem.lhs : lem.rhs, s0);
+  const first = findFirst(goal, from);
+  if (!first) throw new Error('rw [' + rule.text + '] failed: did not find an occurrence of the pattern\n  ' + show(from) + '\nin the goal.');
+  const P = subst(from, first.s), R = subst(to, first.s);
+  if (hasMv(R)) throw new Error('Lean can’t tell what ' + show(R).match(/\?\w+/)[0] + ' should be. Give it as an argument.');
+  const hits = [];
+  const g = { l: replaceAll(goal.l, P, R, 'L', hits), r: replaceAll(goal.r, P, R, 'R', hits) };
+  return { goal: g, hits, P, R };
+}
+function nodeAt(goal, path) {
+  const parts = path.split('.'); let n = parts[0] === 'L' ? goal.l : goal.r;
+  for (const k of parts.slice(1)) { if (!n || !n[k]) return null; n = n[k]; }
+  return n;
+}
+
+const UNIT = 50, LEVEL = 64, PAD = 30;
+const width = n => n.t === 'op' ? width(n.l) + width(n.r) : n.t === 'succ' ? width(n.a) : 1;
+function boxOf(r) {
+  const n = r.n;
+  if (n.t === 'op') return { w: 32, h: 32 };
+  if (n.t === 'succ') return { w: 50, h: 26 };
+  return { w: Math.max(30, show(n).length * 9 + 16), h: 28 };
+}
+function layout(root, key) {
+  const nodes = []; let maxD = 0;
+  (function place(n, x0, d, path, parent) {
+    const rec = { n, path, d, parent }; nodes.push(rec); let x;
+    if (n.t === 'op') { const lx = place(n.l, x0, d + 1, path + '.l', rec); const rx = place(n.r, x0 + width(n.l), d + 1, path + '.r', rec); x = (lx + rx) / 2; }
+    else if (n.t === 'succ') x = place(n.a, x0, d + 1, path + '.a', rec);
+    else x = x0 + 0.5;
+    rec.x = x; maxD = Math.max(maxD, d); return x;
+  })(root, 0, 0, key, null);
+  nodes.forEach(r => { r.px = PAD + r.x * UNIT; r.py = PAD + r.d * LEVEL; r.box = boxOf(r); });
+  return { nodes, w: PAD * 2 + width(root) * UNIT, h: PAD * 2 + maxD * LEVEL };
+}
+function halo(nodes, path, cls) {
+  const sub = nodes.filter(r => r.path === path || r.path.startsWith(path + '.'));
+  if (!sub.length) return '';
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  sub.forEach(r => { x0 = Math.min(x0, r.px - r.box.w / 2); x1 = Math.max(x1, r.px + r.box.w / 2); y0 = Math.min(y0, r.py - r.box.h / 2); y1 = Math.max(y1, r.py + r.box.h / 2); });
+  const m = 7;
+  return '<rect class="halo ' + cls + '" x="' + (x0 - m) + '" y="' + (y0 - m) + '" width="' + (x1 - x0 + 2 * m) + '" height="' + (y1 - y0 + 2 * m) + '" rx="12"/>';
+}
+function renderTree(root, key) {
+  const L = layout(root, key); let s = '';
+  state.changed.filter(p => p[0] === key).forEach(p => s += halo(L.nodes, p, 'chg'));
+  state.preview.filter(p => p[0] === key).forEach(p => s += halo(L.nodes, p, 'hit'));
+  if (state.selected && state.selected[0] === key) s += halo(L.nodes, state.selected, 'sel');
+  L.nodes.forEach(r => { if (r.parent) s += '<line class="edge" x1="' + r.parent.px + '" y1="' + (r.parent.py + r.parent.box.h / 2) + '" x2="' + r.px + '" y2="' + (r.py - r.box.h / 2) + '"/>'; });
+  L.nodes.forEach(r => {
+    const n = r.n, b = r.box, kind = n.t === 'op' ? 'op' : n.t === 'succ' ? 'succ' : 'leaf';
+    const label = n.t === 'op' ? n.op : n.t === 'succ' ? 'succ' : show(n);
+    const shape = n.t === 'op' ? '<circle class="shape" cx="' + r.px + '" cy="' + r.py + '" r="16"/>'
+      : '<rect class="shape" x="' + (r.px - b.w / 2) + '" y="' + (r.py - b.h / 2) + '" width="' + b.w + '" height="' + b.h + '" rx="' + (n.t === 'succ' ? 13 : 7) + '"/>';
+    s += '<g class="nd ' + kind + '" data-path="' + r.path + '" tabindex="0" role="button" aria-label="Select ' + esc(show(n)) + '">' + shape +
+      '<text x="' + r.px + '" y="' + r.py + '">' + esc(label) + '</text></g>';
+  });
+  return '<svg width="' + L.w + '" height="' + L.h + '" viewBox="0 0 ' + L.w + ' ' + L.h + '">' + s + '</svg>';
+}
+
+function suggestions(node, path) {
+  const out = [];
+  for (const lem of [...state.hyps, ...LEMMAS]) {
+    for (const back of [false, true]) {
+      if (back && /_comm$/.test(lem.name) && !/_(left|right)_comm$/.test(lem.name)) continue;
+      const from = back ? lem.rhs : lem.lhs; if (from.t === 'mv') continue;
+      const s = match(from, node, {}); if (!s || lem.params.some(p => !(p in s))) continue;
+      const R = subst(back ? lem.lhs : lem.rhs, s);
+      const args = lem.params.map(p => showArg(s[p]));
+      const head = (back ? '← ' : '') + lem.name;
+      const cmd = 'rw [' + head + (args.length ? ' ' + args.join(' ') : '') + ']';
+      const pf = findFirst(state.goal, from);
+      const plainHere = lem.params.length > 0 && pf && eq(subst(from, pf.s), node);
+      out.push({ cmd, plain: 'rw [' + head + ']', plainHere, result: show(R) });
+    }
+  }
+  return out;
+}
+function renderInspect() {
+  const box = $('inspect');
+  const node = state.selected && nodeAt(state.goal, state.selected);
+  if (!node) { box.innerHTML = '<p class="lede">Click a node in either tree. You’ll see the exact subtree it stands for and every rewrite that hits exactly that node.</p>'; return; }
+  let desc;
+  if (node.t === 'op') desc = 'A <code>' + node.op + '</code> node with two children: left <code>' + esc(show(node.l)) + '</code> and right <code>' + esc(show(node.r)) + '</code>. A swap lemma can only exchange these two.';
+  else if (node.t === 'succ') desc = 'A <code>succ</code> node: one more than <code>' + esc(show(node.a)) + '</code>.';
+  else desc = 'A leaf. Swaps and rotations never act on a leaf alone; they act on the <code>+</code>, <code>*</code> or <code>^</code> node above it.';
+  const sg = suggestions(node, state.selected);
+  let html = '<div class="field"><span class="label">This node is the subtree</span><div class="flat"><code>' + esc(show(node)) + '</code></div></div><p>' + desc + '</p>';
+  html += '<span class="label">Rewrites that hit exactly this node</span>';
+  if (!sg.length) html += '<p class="lede">None of the lemmas match this node as a whole. Try its parent or one of its children.</p>';
+  else html += '<div class="sugg">' + sg.map(x => '<button data-cmd="' + esc(x.cmd) + '"><span class="c">' + esc(x.cmd) + '</span><span class="r">becomes ' + esc(x.result) + '</span>' + (x.plainHere ? '<span class="badge">Also works as plain ' + esc(x.plain) + '</span>' : '') + '</button>').join('') + '</div>';
+  box.innerHTML = html;
+}
+function renderFlat(n, el) {
+  el.innerHTML = '<span class="k">Lean shows:</span> <code>' + esc(show(n)) + '</code><br><span class="k">Every bracket:</span> <code>' + esc(show(n, 0, true)) + '</code>';
+}
+function renderLog() {
+  $('log').innerHTML = state.log.length ? state.log.map(e => '<li><span>' + esc(e.cmd) + '</span><span class="g">' + esc(e.after) + '</span></li>').join('')
+    : '<li><span class="g">No steps yet. Run a command to start.</span></li>';
+}
+function render() {
+  $('treeL').innerHTML = renderTree(state.goal.l, 'L');
+  $('treeR').innerHTML = renderTree(state.goal.r, 'R');
+  renderFlat(state.goal.l, $('flatL')); renderFlat(state.goal.r, $('flatR'));
+  $('closed').hidden = !state.closed;
+  renderInspect(); renderLog();
+}
+function setPreview(text, cls) { const p = $('preview'); p.textContent = text; p.className = 'msg ' + (cls || ''); }
+function updatePreview() {
+  state.preview = [];
+  try {
+    const c = parseCommand($('cmd').value);
+    if (!c) setPreview('');
+    else if (c.rfl) setPreview(eq(state.goal.l, state.goal.r) ? 'Both sides are identical, so rfl will close the goal.' : 'rfl would fail: the two sides are not identical yet.', eq(state.goal.l, state.goal.r) ? 'done' : 'err');
+    else {
+      const r = rewrite(state.goal, c.rules[0]);
+      state.preview = r.hits;
+      setPreview('Rewrites ' + r.hits.length + (r.hits.length === 1 ? ' place' : ' places') + ':  ' + show(r.P) + '  ⟶  ' + show(r.R) + (c.rules.length > 1 ? '\n(Preview shows the first rule; Run applies all of them in order.)' : ''), 'ok');
+    }
+  } catch (e) { setPreview(e.message, 'err'); }
+  render();
+}
+function run() {
+  let c; try { c = parseCommand($('cmd').value); } catch (e) { setPreview(e.message, 'err'); return; }
+  if (!c) return;
+  if (state.closed) { setPreview('This goal is already closed. Undo or load another example.', 'err'); return; }
+  const before = state.goal;
+  if (c.rfl) {
+    if (!eq(before.l, before.r)) { setPreview('rfl failed: the left and right sides are not identical.', 'err'); return; }
+    state.log.push({ cmd: 'rfl', after: 'goal closed', prev: before }); state.closed = true; state.changed = []; state.preview = [];
+    setPreview('Goal closed.', 'done'); $('cmd').value = ''; render(); return;
+  }
+  let g = before, hits = [];
+  try { for (const r of c.rules) { const res = rewrite(g, r); g = res.goal; hits = res.hits; } }
+  catch (e) { setPreview(e.message + '\nNothing was changed.', 'err'); return; }
+  state.log.push({ cmd: $('cmd').value.trim(), after: show(g.l) + ' = ' + show(g.r), prev: before });
+  state.goal = g; state.changed = hits; state.preview = [];
+  if (state.selected && !nodeAt(g, state.selected)) state.selected = null;
+  $('cmd').value = '';
+  setPreview(eq(g.l, g.r) ? 'Both sides are identical now. Type rfl to close the goal.' : 'Done. Green shows what changed.', eq(g.l, g.r) ? 'done' : '');
+  render();
+}
+function undo() {
+  const last = state.log.pop(); if (!last) return;
+  state.goal = last.prev; state.closed = false; state.changed = []; state.preview = [];
+  if (state.selected && !nodeAt(state.goal, state.selected)) state.selected = null;
+  setPreview('Undid ' + last.cmd + '.'); render();
+}
+function loadGoal(goalSrc, hypSrc, select, cmd) {
+  try {
+    const g = parseEquation(goalSrc); const h = parseHyps(hypSrc);
+    Object.assign(state, { goal: g, hyps: h, log: [], selected: select || null, preview: [], changed: [], closed: false });
+    $('goalMsg').textContent = '';
+    $('cmd').value = cmd || ''; updatePreview();
+  } catch (e) { $('goalMsg').textContent = e.message; }
+}
+function loadPreset(i) {
+  const p = PRESETS[i]; state.preset = i;
+  $('goal').value = p.goal; $('hyps').value = p.hyps;
+  document.querySelectorAll('#presets .chip').forEach((b, j) => b.setAttribute('aria-pressed', j === i));
+  loadGoal(p.goal, p.hyps, p.select, p.cmd);
+}
+
+$('presets').innerHTML = '<span class="label" style="margin-right:4px">Examples</span>' + PRESETS.map((p, i) => '<button class="chip" data-i="' + i + '" aria-pressed="false">' + esc(p.name) + '</button>').join('');
+$('presets').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) loadPreset(+b.dataset.i); });
+$('load').addEventListener('click', () => { document.querySelectorAll('#presets .chip').forEach(b => b.setAttribute('aria-pressed', 'false')); loadGoal($('goal').value, $('hyps').value, null, ''); });
+$('cmd').addEventListener('input', updatePreview);
+$('cmd').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); run(); } });
+$('run').addEventListener('click', run);
+$('undo').addEventListener('click', undo);
+function pick(e) {
+  const g = e.target.closest('[data-path]'); if (!g) return;
+  state.selected = state.selected === g.dataset.path ? null : g.dataset.path; render();
+}
+['treeL', 'treeR'].forEach(id => {
+  $(id).addEventListener('click', pick);
+  $(id).addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(e); } });
+});
+$('inspect').addEventListener('click', e => {
+  const b = e.target.closest('[data-cmd]'); if (!b) return;
+  $('cmd').value = b.dataset.cmd; updatePreview(); $('cmd').focus();
+});
+loadPreset(0);
+</script>
+
+</body></html>
