@@ -1,0 +1,689 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Natural Number Game solutions – My Ideas</title>
+<style>
+  :root { --bg:#fbfaf7; --fg:#222; --muted:#777; --accent:#b4472b; --rule:#e5e1d8; --code:#f1eee7; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#17171a; --fg:#e8e6e1; --muted:#9a978f; --accent:#e58a6c; --rule:#2b2b30; --code:#202025; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:18px/1.7 Georgia, "Times New Roman", serif; }
+  .wrap { max-width:44rem; margin:0 auto; padding:3rem 1.25rem 5rem; }
+  nav { margin-bottom:2.5rem; font-family:system-ui, sans-serif; font-size:.9rem; }
+  h1 { margin:0 0 .4rem; font-size:2rem; line-height:1.25; letter-spacing:-.01em; }
+  h3 { margin:1.4rem 0 .3rem; font:600 .85rem system-ui, sans-serif; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; }
+  a { color:var(--accent); }
+  details { border-top:1px solid var(--rule); padding:.6rem 0; }
+  details:last-of-type { border-bottom:1px solid var(--rule); }
+  summary { cursor:pointer; font-size:1.2rem; font-weight:bold; }
+  .count { color:var(--muted); font:400 .85rem system-ui, sans-serif; margin-left:.5rem; }
+  .todo { color:var(--accent); text-transform:none; letter-spacing:0; margin-left:.4rem; }
+  pre { margin:0; padding:.8rem 1rem; background:var(--code); border-radius:6px; overflow-x:auto; font-size:.85rem; line-height:1.5; }
+  code { font-family:ui-monospace, "Cascadia Mono", Consolas, monospace; }
+  .lede { color:var(--muted); margin:.4rem 0 2rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav><a href="learning-lean.html">&larr; Learning Lean</a></nav>
+  <h1>My Natural Number Game solutions</h1>
+  <p class="lede">The tactic steps I took for each level of the <a href="https://adam.math.hhu.de/g/leanprover-community/nng4">Natural Number Game</a>, 78 of 79 levels completed. Exported from the game on 3 December 2026; <a href="leangame-leanprover-community-nng4-2026-12-03.json">download the raw JSON</a>.</p>
+<details>
+<summary>Tutorial <span class="count">8/8 levels</span></summary>
+<h3>Level 1</h3>
+<pre><code>rfl</code></pre>
+<h3>Level 2</h3>
+<pre><code>rw[h]
+rfl</code></pre>
+<h3>Level 3</h3>
+<pre><code>rw [two_eq_succ_one]
+rw [one_eq_succ_zero]
+rfl</code></pre>
+<h3>Level 4</h3>
+<pre><code>rw [← one_eq_succ_zero]
+rw [← two_eq_succ_one]
+rfl</code></pre>
+<h3>Level 5</h3>
+<pre><code>rw [add_zero]
+rw [add_zero]
+rfl</code></pre>
+<h3>Level 6</h3>
+<pre><code>rw [add_zero c]
+rw [add_zero b]
+rfl</code></pre>
+<h3>Level 7</h3>
+<pre><code>rw [one_eq_succ_zero]
+rw [add_succ]
+rw [add_zero]
+rfl</code></pre>
+<h3>Level 8</h3>
+<pre><code>rw [four_eq_succ_three]
+rw [three_eq_succ_two]
+rw [two_eq_succ_one]
+rw [add_succ]
+rw [one_eq_succ_zero]
+rw [add_succ]
+rw [add_zero]
+rfl</code></pre>
+</details>
+<details>
+<summary>Addition <span class="count">5/5 levels</span></summary>
+<h3>Level 1</h3>
+<pre><code>induction n with d hd
+rw [add_zero]
+rfl
+rw [add_succ]
+rw [hd]
+rfl</code></pre>
+<h3>Level 2</h3>
+<pre><code>induction b with d hd
+rw[succ_eq_add_one]
+rw[one_eq_succ_zero]
+rw[add_succ]
+rw[add_zero]
+rfl
+rw[add_succ]
+rw[hd]
+rw[succ_eq_add_one ]
+rw[succ_eq_add_one ]
+rw[succ_eq_add_one ]
+rw[add_succ]
+rw[succ_eq_add_one ]
+rw[one_eq_succ_zero]
+rw[add_succ]
+rw[succ_eq_add_one ]
+rw[succ_eq_add_one ]
+rw[one_eq_succ_zero]
+rw[add_succ]
+rw[add_succ]
+rw[add_succ]
+rw[succ_eq_add_one ]
+rw[succ_eq_add_one ]
+rw[one_eq_succ_zero]
+rw[add_succ]
+rw[add_zero]
+rw[add_zero]
+rw[add_zero]
+rw[add_zero]
+rw[add_zero]
+rw[add_succ]
+rw[add_zero]
+rw[succ_eq_add_one]
+rw[one_eq_succ_zero]
+rw[add_succ]
+rw[add_zero]
+rfl</code></pre>
+<h3>Level 3</h3>
+<pre><code>induction b with b hd
+rw[add_zero]
+rw[zero_add]
+rfl
+rw[add_succ]
+rw[succ_add]
+rw[hd]
+rfl</code></pre>
+<h3>Level 4</h3>
+<pre><code>induction c with d hd
+rw[add_zero]
+rw[add_zero]
+rw[add_comm]
+rfl
+rw[add_succ]
+rw[hd]
+rw[add_succ]
+rw[add_succ]
+rfl</code></pre>
+<h3>Level 5</h3>
+<pre><code>rw[add_assoc]
+rw[add_comm b c]
+rw [← add_assoc]
+rfl</code></pre>
+</details>
+<details>
+<summary>Multiplication <span class="count">9/9 levels</span></summary>
+<h3>Level 1</h3>
+<pre><code>rw [MyNat.one_eq_succ_zero]
+rw [MyNat.mul_succ]
+rw [mul_zero]
+rw [zero_add]
+rfl</code></pre>
+<h3>Level 2</h3>
+<pre><code>induction m with d hd
+rw [mul_zero]
+rfl
+rw [mul_succ]
+rw [hd]
+rw[add_zero]
+rfl</code></pre>
+<h3>Level 3</h3>
+<pre><code>induction b with d hd
+rw [add_zero]
+rw [succ_eq_add_one]
+rw[MyNat.mul_zero]
+rw[MyNat.mul_zero]
+rfl
+rw [add_succ]
+rw[MyNat.mul_succ]
+rw [hd]
+rw [add_succ]
+rw [mul_succ]
+rw [ ← add_right_comm]
+rfl</code></pre>
+<h3>Level 4</h3>
+<pre><code>induction b with d hd
+rw [mul_zero]
+rw [zero_mul]
+rfl
+rw [mul_succ]
+rw [succ_mul]
+rw [hd]
+rfl</code></pre>
+<h3>Level 5</h3>
+<pre><code>rw [mul_comm]
+rw [mul_one]
+rfl</code></pre>
+<h3>Level 6</h3>
+<pre><code>rw [two_eq_succ_one]
+rw [succ_mul]
+rw[mul_comm, mul_one]
+rfl</code></pre>
+<h3>Level 7</h3>
+<pre><code>induction c with d hd
+rw [add_zero, mul_zero]
+rw[add_zero]
+rfl
+rw [add_succ, mul_succ]
+rw [mul_succ]
+rw[hd]
+rw [ ← add_assoc]
+rfl</code></pre>
+<h3>Level 8</h3>
+<pre><code>rw [mul_comm, mul_add]
+rw[mul_comm c a, mul_comm c b]
+rfl</code></pre>
+<h3>Level 9</h3>
+<pre><code>induction c with h hd
+rw [mul_zero, mul_zero]
+rw[mul_zero]
+rfl
+rw [mul_succ]
+rw [hd]
+rw [mul_succ]
+rw[mul_add]
+rfl</code></pre>
+</details>
+<details>
+<summary>Power <span class="count">9/10 levels</span></summary>
+<h3>Level 1</h3>
+<pre><code>rw [pow_zero]
+rfl</code></pre>
+<h3>Level 2</h3>
+<pre><code>rw[pow_succ, mul_zero]
+rfl</code></pre>
+<h3>Level 3</h3>
+<pre><code>rw[pow_one]
+rfl</code></pre>
+<h3>Level 4</h3>
+<pre><code>rw [MyNat.one_eq_succ_zero]
+rw[MyNat.succ_eq_add_one]
+rw [ MyNat.one_eq_succ_zero]
+rw [add_succ]
+rw [add_zero]
+rw [succ_eq_add_one]
+induction m with d hd
+rw [zero_add]
+rw [pow_zero]
+rfl
+rw [pow_succ]
+rw [mul_add]
+rw[hd]
+rw[zero_add]
+rw[mul_zero]
+rw [zero_add]
+rw [one_mul]
+rfl</code></pre>
+<h3>Level 5</h3>
+<pre><code>rw [MyNat.two_eq_succ_one]
+rw [pow_succ]
+rw [pow_one]
+rfl</code></pre>
+<h3>Level 6</h3>
+<pre><code>induction n with d hd
+rw[add_zero, pow_zero, mul_one]
+rfl
+rw [add_succ]
+rw [pow_succ]
+rw [hd]
+rw [pow_succ]
+rw [ ← mul_assoc]
+rfl</code></pre>
+<h3>Level 7</h3>
+<pre><code>induction n with d hd
+rw [pow_zero, pow_zero, pow_zero]
+rw[mul_one]
+rfl
+rw [pow_succ]
+rw [hd]
+rw [pow_succ, pow_succ]
+rw[mul_assoc (a ^ d) (b ^ d) (a * b)]
+rw[mul_comm (b ^ d)  (a * b)]
+rw[mul_assoc a]
+rw[mul_comm b (b ^ d)]
+rw[mul_assoc]
+rfl</code></pre>
+<h3>Level 8</h3>
+<pre><code>induction n with d hd
+rw[pow_zero]
+rw[mul_zero]
+rw[pow_zero]
+rfl
+rw[mul_succ]
+rw [pow_succ]
+rw[hd]
+rw[pow_add]
+rfl</code></pre>
+<h3>Level 9</h3>
+<pre><code>rw[pow_two]
+rw [MyNat.pow_two]
+rw [pow_two]
+rw [mul_comm]
+rw [add_mul]
+rw [mul_add]
+rw [two_mul]
+rw [mul_comm a b]
+rw [← add_mul]
+rw [add_mul a b a]                                -- (a + b) * a  →  a * a + b * a
+rw [mul_add b a b]                                -- b * (a + b)  →  b * a + b * b
+rw [add_mul a a b]                                -- (a + a) * b  →  a * b + a * b
+rw [mul_comm b a]                                 -- every b * a  →  a * b
+rw [add_comm (a * b) (b * b)]                     -- a * b + b * b  →  b * b + a * b
+rw [← add_assoc (a * a + a * b) (b * b) (a * b)]  -- regroup
+rw [add_right_comm (a * a) (a * b) (b * b)]       -- swap a * b and b * b
+rw [add_assoc (a * a + b * b) (a * b) (a * b)]    -- put a * b + a * b in brackets
+rfl</code></pre>
+<h3>Level 10 <span class="todo">not completed</span></h3>
+<pre><code>rfl</code></pre>
+</details>
+<details>
+<summary>Implication <span class="count">11/11 levels</span></summary>
+<h3>Level 1</h3>
+<pre><code>exact h1</code></pre>
+<h3>Level 2</h3>
+<pre><code>rw [zero_add] at h
+rw [zero_add] at h
+exact h</code></pre>
+<h3>Level 3</h3>
+<pre><code>apply h2 at h1
+exact h1</code></pre>
+<h3>Level 4</h3>
+<pre><code>rw [MyNat.four_eq_succ_three] at h
+rw [MyNat.one_eq_succ_zero] at h
+rw[add_succ] at h
+rw [add_zero] at h
+apply succ_inj at h
+exact h</code></pre>
+<h3>Level 5</h3>
+<pre><code>apply succ_inj
+rw [MyNat.succ_eq_add_one]
+rw [← MyNat.four_eq_succ_three]
+exact h</code></pre>
+<h3>Level 6</h3>
+<pre><code>intro h
+exact h</code></pre>
+<h3>Level 7</h3>
+<pre><code>intro h
+rw [MyNat.one_eq_succ_zero] at h
+apply succ_inj
+rw [add_succ] at h
+rw [add_succ] at h
+rw [add_zero, add_zero] at h
+exact h</code></pre>
+<h3>Level 8</h3>
+<pre><code>apply h2
+exact h1</code></pre>
+<h3>Level 9</h3>
+<pre><code>intro
+rw [MyNat.one_eq_succ_zero] at a
+apply zero_ne_succ at a
+exact a</code></pre>
+<h3>Level 10</h3>
+<pre><code>intro
+symm at a
+apply MyNat.zero_ne_one
+exact a</code></pre>
+<h3>Level 11</h3>
+<pre><code>rw [succ_add]
+rw [succ_add]
+rw [zero_add]
+intro
+apply MyNat.succ_inj at a
+apply MyNat.succ_inj at a
+apply MyNat.succ_inj at a
+apply MyNat.succ_inj at a
+apply zero_ne_succ at a
+exact a</code></pre>
+</details>
+<details>
+<summary>Algorithm <span class="count">9/9 levels</span></summary>
+<h3>Level 1</h3>
+<pre><code>rw [← add_assoc, ← add_assoc]
+rw [add_comm b a]
+rfl</code></pre>
+<h3>Level 2</h3>
+<pre><code>repeat rw [add_assoc]
+rw [add_left_comm b c]
+rw [add_comm b d]
+rfl</code></pre>
+<h3>Level 3</h3>
+<pre><code>simp only [add_left_comm, add_comm]</code></pre>
+<h3>Level 4</h3>
+<pre><code>simp only [add_left_comm, add_comm]</code></pre>
+<h3>Level 5</h3>
+<pre><code>rw [← pred_succ a]
+rw [h]
+rw [pred_succ]
+rfl</code></pre>
+<h3>Level 6</h3>
+<pre><code>intro
+symm at a_1
+apply MyNat.zero_ne_succ at a_1
+exact a_1</code></pre>
+<h3>Level 7</h3>
+<pre><code>intro
+apply MyNat.succ_inj at a
+contrapose h
+exact a</code></pre>
+<h3>Level 8</h3>
+<pre><code>decide</code></pre>
+<h3>Level 9</h3>
+<pre><code>decide</code></pre>
+</details>
+<details>
+<summary>Advanced Addition <span class="count">6/6 levels</span></summary>
+<h3>Level 1</h3>
+<pre><code>intro
+decide
+induction n with d hd
+rw [add_zero, add_zero] at a_1
+exact a_1
+simp [add_succ, add_succ] at a_1
+exact hd a_1</code></pre>
+<h3>Level 2</h3>
+<pre><code>repeat rw [add_comm n]
+exact add_right_cancel a b n</code></pre>
+<h3>Level 3</h3>
+<pre><code>nth_rewrite 2 [← zero_add y]
+exact add_right_cancel x 0 y</code></pre>
+<h3>Level 4</h3>
+<pre><code>nth_rewrite 2 [← add_zero x]
+intro
+symm at a
+repeat rw[add_comm x]
+repeat rw[add_comm x] at a
+apply add_right_cancel at a
+symm at a
+exact a</code></pre>
+<h3>Level 5</h3>
+<pre><code>cases b with d
+simp
+rw [add_succ]
+intro
+apply MyNat.succ_ne_zero at a_1
+decide
+cases a_1</code></pre>
+<h3>Level 6</h3>
+<pre><code>intro
+cases a with d
+rw [zero_add] at a_1
+exact a_1
+rw [succ_add] at a_1
+apply succ_ne_zero at a_1
+cases a_1</code></pre>
+</details>
+<details>
+<summary>Less or Equal <span class="count">11/11 levels</span></summary>
+<h3>Level 1</h3>
+<pre><code>use 0
+rw [add_comm x]
+induction x with d hd
+rw [add_zero]
+rfl
+rw [zero_add]
+rfl</code></pre>
+<h3>Level 2</h3>
+<pre><code>use x
+rw [zero_add]
+rfl</code></pre>
+<h3>Level 3</h3>
+<pre><code>use 1
+rw [MyNat.succ_eq_add_one]
+rfl</code></pre>
+<h3>Level 4</h3>
+<pre><code>cases hxy with a ha
+cases hyz with b hb
+use (a+b)
+rw [hb]
+rw [ha]
+simp_add</code></pre>
+<h3>Level 5</h3>
+<pre><code>cases hx
+symm at h
+apply add_right_eq_zero at h
+exact h</code></pre>
+<h3>Level 6</h3>
+<pre><code>cases hxy
+cases hyx
+rw [h] at h_1
+rw [add_assoc] at h_1
+symm at h_1
+apply add_right_eq_self at h_1
+apply add_right_eq_zero at h_1
+rw [h_1] at h
+rw [add_zero] at h
+symm
+exact h</code></pre>
+<h3>Level 7</h3>
+<pre><code>cases h with hx hy
+right
+exact hx
+left
+exact hy</code></pre>
+<h3>Level 8</h3>
+<pre><code>induction y with d hd
+right
+apply zero_le
+cases hd with h1 h2
+left
+cases h1 with c hc
+use succ c
+rw [hc, add_succ]
+rfl
+cases h2 with hd1 hd2
+cases hd1 with e
+left
+use 1
+rw [hd2]
+rw [add_zero]
+rw [MyNat.succ_eq_add_one]
+rfl
+right
+rw [hd2]
+use e
+rw [add_succ, succ_add]
+rfl</code></pre>
+<h3>Level 9</h3>
+<pre><code>cases hx with c h2
+use  c
+apply MyNat.succ_inj
+rw [h2]
+rw [succ_add]
+rfl</code></pre>
+<h3>Level 10</h3>
+<pre><code>cases hx with c h2
+cases c with c cd
+right
+rw [add_zero] at h2
+symm
+exact h2
+left
+apply MyNat.succ_inj
+symm
+cases c with c cd
+rw [ ← MyNat.one_eq_succ_zero]
+rw [add_succ] at h2
+rw [add_zero] at h2
+exact h2
+rw [add_succ] at h2
+rw [one_eq_succ_zero] at h2
+apply succ_inj at h2
+rw [add_succ] at h2
+apply zero_ne_succ at h2
+decide
+cases h2</code></pre>
+<h3>Level 11</h3>
+<pre><code>cases hx with c cd
+cases c
+rw [add_zero] at cd
+right
+right
+rw [cd]
+rfl
+rw [MyNat.two_eq_succ_one] at cd
+rw [add_succ] at cd
+apply MyNat.succ_inj at cd
+cases a with a ad
+rw [add_zero] at cd
+symm at cd
+right
+left
+exact cd
+rw [MyNat.one_eq_succ_zero] at cd
+rw [add_succ] at cd
+apply MyNat.succ_inj at cd
+symm at cd
+left
+apply add_right_eq_zero at cd
+exact cd</code></pre>
+</details>
+<details>
+<summary>Advanced Multiplication <span class="count">10/10 levels</span></summary>
+<h3>Level 1</h3>
+<pre><code>cases h
+cases w with w wd
+rw [add_zero] at h_1
+use 0
+rw [add_zero]
+rw [h_1]
+rfl
+rw [h_1]
+rw [add_mul]
+rw [succ_mul]
+use (w * t + t)
+rfl</code></pre>
+<h3>Level 2</h3>
+<pre><code>contrapose h
+rw [h]
+rw [mul_zero]
+rfl</code></pre>
+<h3>Level 3</h3>
+<pre><code>cases a with d
+tauto
+tauto</code></pre>
+<h3>Level 4</h3>
+<pre><code>symm at ha
+cases a
+tauto
+rw [MyNat.one_eq_succ_zero]
+use a_1
+rw [succ_add]
+rw [zero_add]
+rfl</code></pre>
+<h3>Level 5</h3>
+<pre><code>apply mul_left_ne_zero at h
+apply one_le_of_ne_zero at h
+cases h
+rw [h_1]
+rw [mul_add]
+rw [mul_one]
+use a*w
+rfl</code></pre>
+<h3>Level 6</h3>
+<pre><code>have h2 : x * y ≠ 0
+symm
+rw [h]
+tauto
+apply le_mul_right at h2
+rw [← h]
+rw [h] at h2
+apply le_one at h2
+rw [h]
+cases h2
+rw [h_1]
+rw [← h]
+rw [h_1]
+rw [zero_mul]
+rfl
+exact h_1</code></pre>
+<h3>Level 7</h3>
+<pre><code>contrapose ha
+cases b
+tauto
+contrapose ha
+cases a_1
+cases a
+tauto
+nth_rewrite 2 [succ_eq_add_one]
+rw [zero_add]
+rw [mul_one]
+exact ha
+cases a
+tauto
+rw [succ_mul]
+rw [mul_succ]
+rw [MyNat.succ_eq_add_one]
+rw [mul_add]
+rw [mul_one]
+rw [add_succ]
+apply succ_ne_zero</code></pre>
+<h3>Level 8</h3>
+<pre><code>have h2 := mul_ne_zero a b
+tauto</code></pre>
+<h3>Level 9</h3>
+<pre><code>induction b with d hd generalizing c
+rw [mul_zero] at h
+symm at h
+symm
+cases a
+tauto
+apply mul_eq_zero at h
+tauto
+cases a with a ha
+tauto
+cases c with c ch
+rw [mul_zero] at h
+apply mul_eq_zero at h
+tauto
+nth_rewrite 2 [mul_succ] at h
+nth_rewrite 1 [mul_succ] at h
+rw [add_succ] at h
+rw [add_succ] at h
+apply succ_inj at h
+apply add_right_cancel at h
+apply hd at h
+tauto</code></pre>
+<h3>Level 10</h3>
+<pre><code>nth_rewrite 2 [← mul_one a] at h
+apply mul_left_cancel at h
+exact h
+apply mul_left_cancel at h
+cases a
+exact ha
+apply succ_ne_zero
+exact ha</code></pre>
+</details>
+</div>
+</body>
+</html>
